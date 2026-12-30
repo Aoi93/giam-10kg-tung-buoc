@@ -35,3 +35,14 @@ svg{width:100%;height:auto}
 .arr{color:var(--m);font-size:1.2rem}
 .fig figcaption{font-size:.88rem;color:var(--m);margin-top:4px}
 .stage li{margin-bottom:6px}
+
+.nav{margin-top:14px}.nav a{color:#fff;text-decoration:none;padding:6px 14px;border-radius:99px;margin:0 4px;opacity:.85}.nav a.on{background:rgba(255,255,255,.22);opacity:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.span{grid-column:1/-1}
+select{padding:10px;border:1px solid var(--line);border-radius:8px;font-size:1rem;width:100%;background:#fff}
+.wrap{flex-wrap:wrap}
+.days{display:flex;gap:4px;flex-wrap:wrap}
+.days label{font-weight:500;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;background:#fff}
+.days input{width:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem;margin:8px 0}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--m);font-weight:600}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}

@@ -26,7 +26,7 @@ function unlockDays(){
 function render(){
  if(!S){$("setup").hidden=false;$("dash").hidden=true;return}
  $("setup").hidden=true;$("dash").hidden=false;
- renderWeight();renderStages();
+ renderWeight();renderStages();renderRemind();
 }
 function renderWeight(){
  const w=S.weights,start=S.w0,goal=+(start-10).toFixed(1);
@@ -76,6 +76,63 @@ $("stages").addEventListener("click",e=>{
  if(S.sessions.some(x=>x.date===todayStr()))return;
  S.sessions.push({date:todayStr(),stage:id});save();render();
 });
+// ---- Lịch nhắc ----
+const DN=["Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7","Chủ nhật"],ICS=["MO","TU","WE","TH","FR","SA","SU"];
+function remind(){if(!S.remind)S.remind={time:"18:00",days:[0,1,3,4,5]};return S.remind}
+function topStage(){const u=unlockDays(),t=dayNum(todayStr());let m=0;STAGES.forEach((s,i)=>{if(u[i]!==null&&t>=u[i])m=i});return STAGES[m]}
+function renderRemind(){
+ const r=remind(),st=topStage();
+ $("rTime").value=r.time;
+ $("rDays").innerHTML=DN.map((n,i)=>`<label><input type="checkbox" data-d="${i}" ${r.days.includes(i)?"checked":""}>${n}</label>`).join("");
+ $("week").innerHTML="<tr><th>Ngày</th><th>Kế hoạch</th></tr>"+DN.map((n,i)=>r.days.includes(i)
+  ?`<tr><td>${n}</td><td>${esc(r.time)} · Cấp ${st.id}. ${esc(st.name)} (${esc(st.duration)})</td></tr>`
+  :`<tr><td>${n}</td><td class="hint">Nghỉ, có thể đi bộ nhẹ 15–20 phút</td></tr>`).join("");
+ const [hh,mm]=r.time.split(":").map(Number),wm=hh*60+mm;
+ const hm=m=>String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,"0")+":"+String(((m%60)+60)%60).padStart(2,"0");
+ const rows=[[6*60+30,"Thức dậy, uống 1 ly nước"],[7*60,"Bữa sáng"],[10*60,"Uống nước, bữa phụ nhẹ nếu đói"],[12*60,"Bữa trưa"],[15*60+30,"Bữa phụ (trái cây hoặc sữa chua không đường)"],[wm-10,"Chuẩn bị, khởi động nhẹ"],[wm,`Tập luyện cấp ${st.id} (${st.duration})`],[19*60+30,"Bữa tối"],[22*60+30,"Đi ngủ"]];
+ rows.sort((x,y)=>x[0]-y[0]);
+ $("day").innerHTML="<tr><th>Giờ</th><th>Việc</th></tr>"+rows.map(x=>`<tr><td>${hm(x[0])}</td><td>${esc(x[1])}</td></tr>`).join("");
+}
+$("rTime").onchange=e=>{if(/^\d\d:\d\d$/.test(e.target.value)){remind().time=e.target.value;save();renderRemind()}};
+$("rDays").addEventListener("change",e=>{
+ const d=+e.target.dataset.d,r=remind();
+ r.days=e.target.checked?[...new Set([...r.days,d])].sort():r.days.filter(x=>x!==d);
+ save();renderRemind();
+});
+function icsText(r){
+ const days=r.days.map(d=>ICS[d]);
+ const now=new Date(),wk=x=>(x+6)%7;
+ let d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ for(let i=0;i<7&&!r.days.includes(wk(d0.getDay()));i++)d0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1);
+ const p=n=>String(n).padStart(2,"0"),[hh,mm]=r.time.split(":");
+ const ds=d0.getFullYear()+p(d0.getMonth()+1)+p(d0.getDate())+"T"+hh+mm+"00";
+ const stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+ return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//giam-10kg-tung-buoc//VN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+  "UID:"+stamp+"-giam10kg@aoi93.github.io","DTSTAMP:"+stamp,"DTSTART:"+ds,"DURATION:PT45M",
+  "RRULE:FREQ=WEEKLY;BYDAY="+days.join(",")+";COUNT="+(16*days.length),
+  "SUMMARY:Tap luyen - Giam 10 kg","DESCRIPTION:Mo trang lo trinh de ghi nhan buoi tap. Hay uong nuoc va khoi dong ky.",
+  "BEGIN:VALARM","TRIGGER:-PT10M","ACTION:DISPLAY","DESCRIPTION:Sap den gio tap","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")+"\r\n";
+}
+$("icsBtn").onclick=()=>{
+ const r=remind();
+ if(!r.days.length){alert("Hãy chọn ít nhất một ngày tập.");return}
+ const url=URL.createObjectURL(new Blob([icsText(r)],{type:"text/calendar"}));
+ const a=document.createElement("a");a.href=url;a.download="lich-tap.ics";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
+$("notiBtn").onclick=()=>{
+ if(!("Notification" in window)){alert("Trình duyệt này không hỗ trợ thông báo.");return}
+ Notification.requestPermission().then(p=>{$("notiBtn").textContent=p==="granted"?"Đã bật thông báo (giữ trang mở)":"Thông báo bị chặn"});
+};
+setInterval(()=>{
+ if(!S||!("Notification" in window)||Notification.permission!=="granted")return;
+ const r=remind(),n=new Date(),wk=(n.getDay()+6)%7;
+ const hm=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+ if(r.days.includes(wk)&&hm===r.time&&localStorage.getItem("giam10kg.noti")!==todayStr()){
+  localStorage.setItem("giam10kg.noti",todayStr());
+  new Notification("Đến giờ tập rồi",{body:"Cấp "+topStage().id+". "+topStage().name});
+ }
+},20000);
+
 $("startBtn").onclick=()=>{
  const v=parseFloat($("w0").value);
  if(!(v>=30&&v<=300)){alert("Hãy nhập cân nặng hợp lệ (30–300 kg).");return}
