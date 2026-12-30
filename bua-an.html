@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhật ký bữa ăn | Giảm 10 kg từng bước</title>
+<meta name="description" content="Tra calo hơn 190 loại thực phẩm và tính tổng calo từng bữa.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>🍚 Nhật ký bữa ăn</h1><p>Chọn món, nhập khẩu phần, xem ngay tổng calo của bữa.</p>
+<nav class="nav"><a href="index.html">Lộ trình tập</a><a href="nutrition.html">Ăn uống</a><a href="bua-an.html" class="on">Bữa ăn</a></nav></header>
+<main>
+<section class="card">
+<div class="grid2">
+<label>Ngày<input id="date" type="date"></label>
+<label>Mục tiêu calo mỗi ngày (kcal)<input id="goal" type="number" min="800" max="5000" step="10" placeholder="Tính ở trang Ăn uống"></label>
+</div>
+<p class="hint" id="goalHint"></p>
+<div class="bar"><div id="dbar"></div></div>
+<div class="stats">
+<div><span id="tKcal">0</span><small>kcal</small></div>
+<div><span id="tP">0</span><small>Đạm (g)</small></div>
+<div><span id="tF">0</span><small>Béo (g)</small></div>
+<div><span id="tC">0</span><small>Tinh bột (g)</small></div>
+</div>
+<p id="tMsg" class="hint"></p>
+</section>
+
+<section class="card">
+<h2>Thêm món</h2>
+<div class="grid2">
+<label>Tìm món<input id="q" type="search" placeholder="Ví dụ: cơm, trứng, phở, chuối" autocomplete="off"></label>
+<label>Nhóm<select id="cat"><option value="">Tất cả</option></select></label>
+</div>
+<div id="results" class="results"></div>
+<div id="picker" class="picker" hidden>
+<h3 id="pName"></h3>
+<div class="grid2">
+<label>Bữa<select id="meal"><option>Bữa sáng</option><option>Bữa trưa</option><option>Bữa tối</option><option>Bữa phụ</option></select></label>
+<label>Khẩu phần<select id="portion"></select></label>
+<label>Số lượng<input id="qty" type="number" min="0.1" step="0.5" value="1"></label>
+<div class="pv"><small>Calo</small><strong id="pKcal">0</strong> kcal<br><small id="pMacro"></small></div>
+</div>
+<button id="addBtn">Thêm vào nhật ký</button>
+</div>
+<details class="custom"><summary>Thêm món của riêng bạn</summary>
+<form id="cf" class="grid2">
+<label>Tên món<input id="cName" required maxlength="60"></label>
+<label>Calo trên 100 g<input id="cKcal" type="number" min="0" max="900" step="1" required></label>
+<label>Đạm (g/100 g, tuỳ chọn)<input id="cP" type="number" min="0" max="100" step="0.1"></label>
+<label>Béo (g/100 g, tuỳ chọn)<input id="cF" type="number" min="0" max="100" step="0.1"></label>
+<label>Tinh bột (g/100 g, tuỳ chọn)<input id="cC" type="number" min="0" max="100" step="0.1"></label>
+<button class="span">Lưu món</button>
+</form>
+<p class="hint">Xem nhãn dinh dưỡng trên bao bì. Món tự thêm lưu trong trình duyệt của bạn.</p>
+</details>
+</section>
+
+<section class="card">
+<h2>Nhật ký hôm nay</h2>
+<div id="log"></div>
+<p class="foot"><button id="clearBtn" class="ghost">Xoá nhật ký ngày này</button></p>
+</section>
+
+<section class="card">
+<h2>Nguồn dữ liệu</h2>
+<p class="hint">Hơn 160 thực phẩm lấy từ <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> (bộ SR Legacy, giấy phép CC0), tính trên 100 g phần ăn được. Tên tiếng Việt và khẩu phần là phần ghép thủ công, nên món Việt có thể khác về giống và cách nấu. Các món có nhãn "ước tính" (phở, bún, cơm tấm...) là số trung bình tham khảo, sai số có thể ±25%. Kiểm tra lại bằng nhãn sản phẩm khi có.</p>
+</section>
+</main>
+<script src="bua-an.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  const KLOG = "giam10kg.meals.v1", KCUS = "giam10kg.customFoods.v1", KTARGET = "giam10kg.target.v1";
+  const MEALS = ["Bữa sáng", "Bữa trưa", "Bữa tối", "Bữa phụ"];
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const r1 = x => Math.round(x * 10) / 10;
+
+  let DB = [], current = null;
+  let logs = read(KLOG, {});
+  let custom = read(KCUS, []);
+
+  const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  $("date").value = ymd(new Date());
+
+  // Mục tiêu calo: lấy từ trang Ăn uống nếu có, hoặc nhập tay
+  const tg = read(KTARGET, null);
+  if (tg && tg.kcal) { $("goal").value = Math.round(tg.kcal); $("goalHint").textContent = "Mục tiêu lấy từ trang Ăn uống. Bạn có thể sửa tay."; }
+  else $("goalHint").innerHTML = 'Chưa có mục tiêu. Hãy tính ở <a href="nutrition.html">trang Ăn uống</a> hoặc nhập tay ở trên.';
+  $("goal").addEventListener("change", () => { localStorage.setItem(KTARGET, JSON.stringify({ kcal: +$("goal").value || 0 })); renderLog(); });
+
+  fetch("data/foods.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    DB = j.foods.concat(custom.map(c => c));
+    initCats(); search();
+  }).catch(() => { $("results").innerHTML = '<p class="hint">Không tải được dữ liệu thực phẩm. Hãy mở trang qua địa chỉ web (không mở trực tiếp từ tệp).</p>'; });
+
+  function initCats() {
+    const cats = [...new Set(DB.map(f => f.cat))];
+    $("cat").innerHTML = '<option value="">Tất cả</option>' + cats.map(c => `<option>${esc(c)}</option>`).join("");
+  }
+
+  function search() {
+    const q = norm($("q").value.trim()), c = $("cat").value;
+    let list = DB.filter(f => (!c || f.cat === c) && (!q || norm(f.vn).includes(q)));
+    if (q) list.sort((a, b) => norm(a.vn).indexOf(q) - norm(b.vn).indexOf(q));
+    const shown = list.slice(0, 40);
+    $("results").innerHTML = shown.length ? shown.map(f => `<button type="button" class="res" data-id="${esc(f.id)}"><span>${esc(f.vn)}</span><small>${esc(summary(f))}</small></button>`).join("") +
+      (list.length > 40 ? `<p class="hint">Còn ${list.length - 40} kết quả. Gõ thêm để lọc.</p>` : "") : '<p class="hint">Không tìm thấy món phù hợp. Bạn có thể thêm món của riêng mình bên dưới.</p>';
+  }
+  function summary(f) {
+    if (f.fixed) return f.fixed[0][0] + " ≈ " + f.fixed[0][1] + " kcal (ước tính)";
+    const p = f.portions && f.portions[0];
+    return p ? p[0] + " ≈ " + Math.round(f.kcal * p[1] / 100) + " kcal" : Math.round(f.kcal) + " kcal/100 g";
+  }
+  $("q").addEventListener("input", search);
+  $("cat").addEventListener("change", search);
+  $("results").addEventListener("click", e => {
+    const b = e.target.closest(".res"); if (!b) return;
+    pick(DB.find(f => f.id === b.dataset.id));
+  });
+
+  function options(f) {
+    if (f.fixed) return f.fixed.map((x, i) => ({ label: x[0], kcal: x[1], key: i }));
+    const o = (f.portions || []).map((x, i) => ({ label: x[0], g: x[1], key: i }));
+    o.push({ label: "gam (g)", g: 1, key: "g", gram: true });
+    return o;
+  }
+  function pick(f) {
+    current = f;
+    $("picker").hidden = false;
+    $("pName").textContent = f.vn + (f.src === "est" ? " (ước tính)" : "");
+    $("portion").innerHTML = options(f).map(o => `<option value="${o.key}">${esc(o.label)}</option>`).join("");
+    $("qty").value = 1; syncQty(); preview();
+    $("picker").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function selOpt() { return options(current).find(o => String(o.key) === $("portion").value); }
+  function syncQty() { const o = selOpt(); if (!o) return; if (o.gram) { $("qty").step = 10; if (+$("qty").value <= 5) $("qty").value = 100; } else { $("qty").step = 0.5; if (+$("qty").value > 20) $("qty").value = 1; } }
+  function calc() {
+    const o = selOpt(), q = +$("qty").value;
+    if (!current || !o || !(q > 0)) return null;
+    if (current.fixed) return { kcal: o.kcal * q, p: null, f: null, c: null, desc: q + " × " + o.label };
+    const g = o.g * q, k = g / 100;
+    return { kcal: current.kcal * k, p: current.p * k, f: current.f * k, c: current.c * k, desc: o.gram ? Math.round(g) + " g" : q + " × " + o.label };
+  }
+  function preview() {
+    const r = calc();
+    $("pKcal").textContent = r ? Math.round(r.kcal) : 0;
+    $("pMacro").textContent = r && r.p != null ? `Đạm ${r1(r.p)} g · Béo ${r1(r.f)} g · Tinh bột ${r1(r.c)} g` : (r ? "Không có số liệu đạm, béo, tinh bột" : "");
+  }
+  $("portion").addEventListener("change", () => { syncQty(); preview(); });
+  $("qty").addEventListener("input", preview);
+  $("addBtn").addEventListener("click", () => {
+    const r = calc(); if (!r) { alert("Hãy nhập số lượng lớn hơn 0."); return; }
+    const d = $("date").value; if (!d) return;
+    (logs[d] = logs[d] || []).push({ name: current.vn + (current.src === "est" ? " (ước tính)" : ""), desc: r.desc, meal: $("meal").value, kcal: r.kcal, p: r.p, f: r.f, c: r.c });
+    localStorage.setItem(KLOG, JSON.stringify(logs));
+    renderLog();
+  });
+
+  $("cf").addEventListener("submit", e => {
+    e.preventDefault();
+    const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+    const f = { id: "c" + Date.now(), vn: $("cName").value.trim(), cat: "Món của tôi", kcal: num("cKcal"), p: num("cP"), f: num("cF"), c: num("cC"),
+      portions: [["100 g", 100], ["1 phần (50 g)", 50]], src: "custom" };
+    if (!f.vn) return;
+    custom.push(f); localStorage.setItem(KCUS, JSON.stringify(custom));
+    DB.push(f); initCats(); search(); pick(f); $("cf").reset();
+  });
+
+  function renderLog() {
+    const d = $("date").value, items = logs[d] || [];
+    let html = "", tot = { kcal: 0, p: 0, f: 0, c: 0 }, noMacro = false;
+    MEALS.forEach(m => {
+      const rows = items.map((x, i) => ({ x, i })).filter(o => o.x.meal === m);
+      if (!rows.length) return;
+      const sum = rows.reduce((s, o) => s + o.x.kcal, 0);
+      html += `<h3>${esc(m)} <span class="tag">${Math.round(sum)} kcal</span></h3><table>`;
+      rows.forEach(({ x, i }) => {
+        tot.kcal += x.kcal;
+        if (x.p == null) noMacro = true; else { tot.p += x.p; tot.f += x.f; tot.c += x.c; }
+        html += `<tr><td>${esc(x.name)}<br><small class="hint">${esc(x.desc)}</small></td><td>${Math.round(x.kcal)} kcal</td><td><button class="ghost del" data-i="${i}" aria-label="Xoá">✕</button></td></tr>`;
+      });
+      html += "</table>";
+    });
+    $("log").innerHTML = html || '<p class="hint">Chưa có món nào cho ngày này.</p>';
+    $("tKcal").textContent = Math.round(tot.kcal); $("tP").textContent = Math.round(tot.p); $("tF").textContent = Math.round(tot.f); $("tC").textContent = Math.round(tot.c);
+    const goal = +$("goal").value;
+    const pct = goal > 0 ? tot.kcal / goal * 100 : 0;
+    $("dbar").style.width = Math.min(100, pct) + "%";
+    $("dbar").style.background = pct > 100 ? "#d9534f" : "";
+    let msg = "";
+    if (goal > 0) msg = pct > 100 ? `Vượt mục tiêu ${Math.round(tot.kcal - goal)} kcal.` : `Còn ${Math.round(goal - tot.kcal)} kcal trong mục tiêu ${goal} kcal.`;
+    if (noMacro) msg += " Đạm, béo, tinh bột chưa tính các món ước tính.";
+    $("tMsg").textContent = msg;
+  }
+  $("log").addEventListener("click", e => {
+    const b = e.target.closest(".del"); if (!b) return;
+    const d = $("date").value; logs[d].splice(+b.dataset.i, 1);
+    if (!logs[d].length) delete logs[d];
+    localStorage.setItem(KLOG, JSON.stringify(logs)); renderLog();
+  });
+  $("clearBtn").addEventListener("click", () => {
+    const d = $("date").value;
+    if (logs[d] && confirm("Xoá toàn bộ nhật ký ngày này?")) { delete logs[d]; localStorage.setItem(KLOG, JSON.stringify(logs)); renderLog(); }
+  });
+  $("date").addEventListener("change", renderLog);
+  renderLog();
+})();
