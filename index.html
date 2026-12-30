@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giảm 10 kg từng bước</title>
+<meta name="description" content="Lộ trình 16 tuần với 8 cấp độ bài tập, mở khoá dần theo số buổi đã tập và thời gian.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>🏃 Giảm 10 kg từng bước</h1>
+<p>8 cấp độ, mở khoá dần theo số buổi đã tập và thời gian. Dữ liệu lưu ngay trên trình duyệt của bạn.</p></header>
+<main>
+<section class="warn"><strong>Lưu ý sức khoẻ.</strong> Đây là gợi ý chung, không thay thế tư vấn y tế. Nếu bạn có bệnh tim, huyết áp, tiểu đường, đau khớp, đang mang thai hoặc lâu không vận động, hãy hỏi bác sĩ trước khi bắt đầu. Dừng ngay và đi khám nếu đau ngực, chóng mặt, khó thở bất thường hoặc đau nhói.</section>
+
+<section id="setup" class="card" hidden>
+<h2>Bắt đầu</h2>
+<label>Cân nặng hiện tại (kg) <input id="w0" type="number" step="0.1" min="30" max="300"></label>
+<p class="hint">Mục tiêu là giảm 10 kg, tức khoảng 0,6 kg mỗi tuần trong 16 tuần. Mức an toàn thường là 0,5 đến 1 kg mỗi tuần.</p>
+<button id="startBtn">Bắt đầu lộ trình</button>
+</section>
+
+<section id="dash" hidden>
+<div class="card">
+<h2>Tiến độ cân nặng</h2>
+<div class="stats">
+<div><span id="sStart"></span><small>Ban đầu</small></div>
+<div><span id="sNow"></span><small>Hiện tại</small></div>
+<div><span id="sGoal"></span><small>Mục tiêu</small></div>
+<div><span id="sLost"></span><small>Đã giảm</small></div>
+</div>
+<div class="bar"><div id="bar"></div></div>
+<form id="wForm" class="row"><input id="wIn" type="number" step="0.1" min="30" max="300" placeholder="Cân nặng hôm nay (kg)" required><button>Ghi cân nặng</button></form>
+<div id="chart"></div>
+<p class="hint">Chỉ nên cân 1 lần mỗi tuần, cùng giờ, cùng điều kiện. Cân nặng dao động hằng ngày là bình thường.</p>
+</div>
+
+<div class="card">
+<h2>Lộ trình</h2>
+<p id="today" class="hint"></p>
+<div id="stages"></div>
+</div>
+
+<div class="card">
+<h2>Ăn uống và nghỉ ngơi</h2>
+<ul>
+<li>Tập luyện chỉ giúp một phần. Giảm cân chủ yếu đến từ việc ăn ít năng lượng hơn mức tiêu hao.</li>
+<li>Giảm khoảng 300 đến 500 kcal mỗi ngày so với mức duy trì. Không nhịn ăn cực đoan.</li>
+<li>Mỗi bữa có đạm (trứng, cá, thịt nạc, đậu), rau, và tinh bột vừa phải.</li>
+<li>Hạn chế nước ngọt, trà sữa, đồ chiên, rượu bia.</li>
+<li>Uống đủ nước và ngủ 7 đến 9 tiếng mỗi đêm.</li>
+<li>Nếu bỏ lỡ vài ngày, cứ tập tiếp. Hệ thống tính theo số buổi, không phạt bạn.</li>
+</ul>
+</div>
+<p class="foot"><button id="resetBtn" class="ghost">Xoá dữ liệu và làm lại</button></p>
+</section>
+</main>
+<script src="stages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
