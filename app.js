@@ -64,7 +64,7 @@ function renderStages(){
   const nextPart=i<STAGES.length-1?`Mở cấp ${st.id+1}: cần ${st.need} buổi và ${st.days} ngày kể từ khi mở cấp này.`:"Cấp cuối cùng.";
   return `<div class="stage"><h3><span>Cấp ${st.id}. ${esc(st.name)}</span><span class="tag">${esc(st.duration)}</span></h3>
   <div class="hint">${esc(st.focus)}</div>
-  <details><summary>Xem bài tập</summary><ul>${st.items.map(x=>`<li>${esc(x)}${figKeys(x).map(figureHtml).join("")}</li>`).join("")}</ul><p class="hint">Hình minh hoạ là hình người que đơn giản. Hãy xem thêm video hướng dẫn nếu bạn chưa quen động tác.</p></details>
+  <details><summary>Xem bài tập</summary><ul>${st.items.map(x=>`<li>${esc(x)}${figKeys(x).map(figureHtml).join("")}</li>`).join("")}</ul><p class="hint">Hình minh hoạ là hình người que chuyển động đơn giản. Hãy xem thêm video hướng dẫn nếu bạn chưa quen động tác.</p></details>
   <div class="prog"><div style="width:${pct}%"></div></div>
   <div class="hint">${cnt}/${st.need} buổi. ${esc(nextPart)}</div>
   <button data-log="${st.id}" ${doneToday?"disabled":""}>Ghi nhận buổi tập hôm nay</button></div>`;

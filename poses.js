@@ -67,8 +67,50 @@ function svgFrame(f){
   (far?`<g stroke="#8fb5a3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${far}</g>`:"")+
   `<g stroke="#1f2d27" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${near}</g><circle cx="${f.h[0]}" cy="${f.h[1]}" r="7" fill="#fff" stroke="#1f2d27" stroke-width="3.5"/></svg>`;
 }
+const MS={walk:450,run:300,highknees:350,jack:450,mountain:350,jumpsquat:550,burpee:700};
+const reduce=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function full(f){return{h:f.h,n:f.n,p:f.p,e:f.e,w:f.w,k:f.k,f:f.f,e2:f.e2||f.e,w2:f.w2||f.w,k2:f.k2||f.k,f2:f.f2||f.f,g:f.g||96,bg:f.bg||""}}
+function swapLimbs(f){return{h:f.h,n:f.n,p:f.p,e:f.e2,w:f.w2,k:f.k2,f:f.f2,e2:f.e,w2:f.w,k2:f.k,f2:f.f,g:f.g,bg:f.bg}}
+function animFrames(key){
+ const x=EX[key],fr=x.frames.map(full);
+ if(fr.length===1){const o=x.frames[0];if(o.e2||o.k2)fr.push(swapLimbs(fr[0]));}
+ return fr;
+}
+const pd=(a,b,c)=>`M${a[0]} ${a[1]} L${b[0]} ${b[1]} L${c[0]} ${c[1]}`;
+function animSvg(f){
+ return `<svg viewBox="0 0 100 100" width="110" height="110" aria-hidden="true"><line class="gl" x1="2" x2="98" y1="${f.g}" y2="${f.g}" stroke="#cfd8d3" stroke-width="2"/>${f.bg}`+
+ `<g stroke="#8fb5a3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path class="fe"/><path class="fl"/></g>`+
+ `<g stroke="#1f2d27" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><line class="tr"/><path class="ne"/><path class="nl"/></g>`+
+ `<circle class="hd" r="7" fill="#fff" stroke="#1f2d27" stroke-width="3.5"/></svg>`;
+}
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function pose(A,B,t){const o={};for(const j of["h","n","p","e","w","k","f","e2","w2","k2","f2"])o[j]=lerp(A[j],B[j],t);o.g=A.g+(B.g-A.g)*t;return o}
+function paint(el,q){
+ const S=c=>el.querySelector(c);
+ S(".gl").setAttribute("y1",q.g);S(".gl").setAttribute("y2",q.g);
+ S(".fe").setAttribute("d",pd(q.n,q.e2,q.w2));S(".fl").setAttribute("d",pd(q.p,q.k2,q.f2));
+ S(".ne").setAttribute("d",pd(q.n,q.e,q.w));S(".nl").setAttribute("d",pd(q.p,q.k,q.f));
+ const t=S(".tr");t.setAttribute("x1",q.n[0]);t.setAttribute("y1",q.n[1]);t.setAttribute("x2",q.p[0]);t.setAttribute("y2",q.p[1]);
+ const h=S(".hd");h.setAttribute("cx",q.h[0]);h.setAttribute("cy",q.h[1]);
+}
+function tick(now){
+ document.querySelectorAll("[data-anim]").forEach(el=>{
+  if(!el.offsetParent)return;
+  let a=el._a;
+  if(!a){const fr=animFrames(el.dataset.anim);a=el._a={fr,ms:MS[el.dataset.anim]||800,svg:el.querySelector("svg")}}
+  const n=a.fr.length,hold=120,seg=a.ms+hold,t=now%(n*seg),i=Math.floor(t/seg),u=t-i*seg;
+  let p=u<hold?0:(u-hold)/a.ms;p=p*p*(3-2*p);
+  paint(a.svg,pose(a.fr[i],a.fr[(i+1)%n],p));
+ });
+ requestAnimationFrame(tick);
+}
+if(typeof requestAnimationFrame==="function"&&!reduce)requestAnimationFrame(tick);
 function figureHtml(key){
  const x=EX[key];if(!x)return"";
+ const fr=reduce?[]:animFrames(key);
+ if(fr.length>1){
+  return `<figure class="fig"><div class="frames" data-anim="${key}">${animSvg(fr[0])}</div><figcaption><b>${x.name}.</b> ${x.cue}</figcaption></figure>`;
+ }
  const frames=x.frames.map(svgFrame).join('<span class="arr">→</span>');
  return `<figure class="fig"><div class="frames">${frames}</div><figcaption><b>${x.name}.</b> ${x.cue}</figcaption></figure>`;
 }
