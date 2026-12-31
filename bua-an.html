@@ -99,6 +99,29 @@
 <div class="row wrap"><button id="expBtn" class="ghost">Tải bản sao lưu (.json)</button><button id="impBtn" class="ghost">Khôi phục từ tệp</button><input id="impFile" type="file" accept="application/json,.json" hidden></div>
 </section>
 
+<section class="card" id="syncCard">
+<h2 id="sync">Đồng bộ miễn phí qua GitHub Gist</h2>
+<p class="hint">Dữ liệu (nhật ký, calo tiêu hao, lộ trình, món riêng) được lưu vào một Gist <strong>riêng tư</strong> trong tài khoản GitHub của bạn, nên không mất khi đổi trình duyệt hay điện thoại. Không qua máy chủ nào khác.</p>
+<div id="sConnect">
+<ol>
+<li>Mở <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=giam-10kg" target="_blank" rel="noopener">trang tạo token của GitHub</a> (đăng nhập nếu được hỏi). Đây là token loại <strong>classic</strong>.</li>
+<li>Giữ <strong>chỉ một</strong> ô quyền là <strong>gist</strong>. Chọn hạn dùng (Expiration) tuỳ bạn, rồi bấm <strong>Generate token</strong>.</li>
+<li>Sao chép chuỗi bắt đầu bằng <code>ghp_</code> và dán vào ô dưới đây.</li>
+</ol>
+<div class="row"><input id="gtoken" type="password" placeholder="ghp_..." autocomplete="off" spellcheck="false"><button id="gConnect">Kết nối</button></div>
+<p class="hint">Token chỉ có quyền đọc và ghi Gist, và được lưu trong trình duyệt này. Không chia sẻ token cho ai, và không đưa vào bản sao lưu. Nếu token có thêm quyền khác, trang sẽ từ chối.</p>
+</div>
+<div id="sOn" hidden>
+<p id="sInfo"></p>
+<div class="row wrap"><button id="gNow">Đồng bộ ngay</button><button id="gOff" class="ghost">Ngắt kết nối</button></div>
+</div>
+<div id="sConflict" class="picker" hidden>
+<p><strong>Cả hai nơi đều đã thay đổi.</strong> Máy này giữ một bản, Gist giữ một bản khác. Chọn bản muốn giữ, bản còn lại sẽ bị thay thế. Máy này vẫn giữ lại một bản chụp cũ phòng khi cần.</p>
+<div class="row wrap"><button id="gUseRemote">Dùng bản trên Gist</button><button id="gUseLocal" class="ghost">Dùng bản trên máy này</button></div>
+</div>
+<p id="sStatus" class="hint" role="status"></p>
+</section>
+
 <section class="card">
 <h2>Nguồn dữ liệu</h2>
 <ul class="hint">
@@ -109,6 +132,7 @@
 </ul>
 </section>
 </main>
+<script src="sync.js"></script>
 <script src="bua-an.js"></script>
 </body>
 </html>

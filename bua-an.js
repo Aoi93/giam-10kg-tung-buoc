@@ -186,7 +186,7 @@
   // Sao lưu / khôi phục mọi dữ liệu của trang (nhật ký, món riêng, calo tiêu hao, lộ trình, mục tiêu)
   $("expBtn").addEventListener("click", () => {
     const data = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("giam10kg.")) data[k] = localStorage.getItem(k); }
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("giam10kg.") && !(window.G10 && G10.skip.has(k))) data[k] = localStorage.getItem(k); }
     const blob = new Blob([JSON.stringify({ app: "giam-10kg", saved: new Date().toISOString(), data }, null, 1)], { type: "application/json" });
     const url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = "giam10kg-sao-luu-" + ymd(new Date()) + ".json"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -198,7 +198,7 @@
     file.text().then(t => {
       const j = JSON.parse(t);
       if (!j || j.app !== "giam-10kg" || typeof j.data !== "object") throw 0;
-      const keys = Object.keys(j.data).filter(k => k.startsWith("giam10kg.") && typeof j.data[k] === "string");
+      const keys = Object.keys(j.data).filter(k => k.startsWith("giam10kg.") && !(window.G10 && G10.skip.has(k)) && typeof j.data[k] === "string");
       keys.forEach(k => JSON.parse(j.data[k]));  // phải là JSON hợp lệ
       if (!confirm("Khôi phục " + keys.length + " mục dữ liệu? Dữ liệu hiện tại cùng tên sẽ bị ghi đè.")) return;
       keys.forEach(k => localStorage.setItem(k, j.data[k]));
