@@ -55,3 +55,8 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{col
 .custom{margin-top:12px}.custom summary{cursor:pointer;color:var(--g);font-weight:600}
 button.del{padding:2px 8px}
 @media(max-width:520px){.res{flex-direction:column}}
+
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button.hd{padding:6px 10px;line-height:1.2;text-align:center}
+button.hd.on{background:var(--g);color:#fff;border-color:var(--g)}
+button.hd.on small{color:#fff}

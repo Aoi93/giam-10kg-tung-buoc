@@ -88,9 +88,15 @@
 </section>
 
 <section class="card">
-<h2>Nhật ký hôm nay</h2>
+<h2>Nhật ký bữa ăn</h2>
+<p id="storeWarn" class="warn" hidden>Trình duyệt đang chặn lưu dữ liệu (thường do chế độ riêng tư). Nhật ký sẽ mất khi bạn đóng trang. Hãy mở bằng cửa sổ thường.</p>
+<p class="hint">Nhật ký lưu theo từng ngày. Bấm vào một ngày dưới đây để xem lại.</p>
+<div id="hist" class="days"></div>
 <div id="log"></div>
 <p class="foot"><button id="clearBtn" class="ghost">Xoá nhật ký ngày này</button></p>
+<h3>Sao lưu</h3>
+<p class="hint">Dữ liệu chỉ nằm trong trình duyệt này. Đổi trình duyệt, đổi điện thoại hoặc xoá dữ liệu duyệt web sẽ làm mất. Hãy tải bản sao lưu thỉnh thoảng, và dùng nút khôi phục để chuyển sang máy khác.</p>
+<div class="row wrap"><button id="expBtn" class="ghost">Tải bản sao lưu (.json)</button><button id="impBtn" class="ghost">Khôi phục từ tệp</button><input id="impFile" type="file" accept="application/json,.json" hidden></div>
 </section>
 
 <section class="card">

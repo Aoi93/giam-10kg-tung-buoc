@@ -14,6 +14,9 @@
 
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   $("date").value = ymd(new Date());
+  // Kiểm tra trình duyệt có cho lưu không, và xin lưu bền để ít bị dọn dẹp
+  try { localStorage.setItem("giam10kg.t", "1"); localStorage.removeItem("giam10kg.t"); } catch (e) { $("storeWarn").hidden = false; }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   let burns = read(KBURN, {});
   const saveBurns = () => localStorage.setItem(KBURN, JSON.stringify(burns));
   const okNum = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 && n <= 5000 ? Math.round(n) : null; };
@@ -165,6 +168,45 @@
   $("bActive").addEventListener("change", onBurn("active"));
   $("bRest").addEventListener("change", onBurn("rest"));
 
+  const dlabel = d => d.slice(8) + "/" + d.slice(5, 7);
+  function renderHist() {
+    const cur = $("date").value, today = ymd(new Date());
+    const dates = Object.keys(logs).filter(d => logs[d] && logs[d].length).sort().reverse().slice(0, 14);
+    if (!dates.includes(today)) dates.unshift(today);
+    $("hist").innerHTML = dates.map(d => {
+      const k = Math.round((logs[d] || []).reduce((s, x) => s + x.kcal, 0));
+      return `<button type="button" class="ghost hd${d === cur ? " on" : ""}" data-d="${esc(d)}">${d === today ? "Hôm nay" : dlabel(d)}<br><small>${k} kcal</small></button>`;
+    }).join("");
+  }
+  $("hist").addEventListener("click", e => {
+    const b = e.target.closest("[data-d]"); if (!b) return;
+    $("date").value = b.dataset.d; imported = ""; renderLog();
+  });
+
+  // Sao lưu / khôi phục mọi dữ liệu của trang (nhật ký, món riêng, calo tiêu hao, lộ trình, mục tiêu)
+  $("expBtn").addEventListener("click", () => {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("giam10kg.")) data[k] = localStorage.getItem(k); }
+    const blob = new Blob([JSON.stringify({ app: "giam-10kg", saved: new Date().toISOString(), data }, null, 1)], { type: "application/json" });
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = "giam10kg-sao-luu-" + ymd(new Date()) + ".json"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+  $("impBtn").addEventListener("click", () => $("impFile").click());
+  $("impFile").addEventListener("change", () => {
+    const file = $("impFile").files[0]; if (!file) return;
+    if (file.size > 3e6) { alert("Tệp quá lớn."); return; }
+    file.text().then(t => {
+      const j = JSON.parse(t);
+      if (!j || j.app !== "giam-10kg" || typeof j.data !== "object") throw 0;
+      const keys = Object.keys(j.data).filter(k => k.startsWith("giam10kg.") && typeof j.data[k] === "string");
+      keys.forEach(k => JSON.parse(j.data[k]));  // phải là JSON hợp lệ
+      if (!confirm("Khôi phục " + keys.length + " mục dữ liệu? Dữ liệu hiện tại cùng tên sẽ bị ghi đè.")) return;
+      keys.forEach(k => localStorage.setItem(k, j.data[k]));
+      location.reload();
+    }).catch(() => alert("Tệp không hợp lệ. Hãy chọn tệp sao lưu do trang này tạo ra."));
+    $("impFile").value = "";
+  });
+
   function renderLog() {
     const d = $("date").value, items = logs[d] || [];
     let html = "", tot = { kcal: 0, p: 0, f: 0, c: 0 }, noMacro = false;
@@ -191,6 +233,7 @@
     if (noMacro) msg += " Đạm, béo, tinh bột chưa tính các món ước tính.";
     $("tMsg").textContent = msg;
     renderBurn(tot.kcal);
+    renderHist();
   }
   $("log").addEventListener("click", e => {
     const b = e.target.closest(".del"); if (!b) return;
