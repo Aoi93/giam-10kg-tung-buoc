@@ -32,7 +32,7 @@ if(typeof document!=="undefined")(function(){
   if(!(v.age>=18&&v.age<=80&&v.ht>=120&&v.ht<=220&&v.wt>=30&&v.wt<=300)){alert("Hãy nhập số liệu hợp lệ. Công cụ này chỉ dành cho người từ 18 tuổi.");return}
   localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,String(x)]))));
   const r=calc(v);
-  localStorage.setItem("giam10kg.target.v1",JSON.stringify({kcal:Math.round(r.target)}));
+  localStorage.setItem("giam10kg.target.v1",JSON.stringify({kcal:Math.round(r.target),bmr:Math.round(r.bmr)}));
   $("out").hidden=false;
   $("rBmr").textContent=R(r.bmr);$("rTdee").textContent=R(r.tdee);$("rTarget").textContent=R(r.target);$("rDef").textContent=R(r.deficit);
   let msg=`Nạp khoảng <strong>${R(r.target)} kcal</strong> mỗi ngày. Với mức này bạn giảm khoảng ${r.kgWeek.toFixed(2).replace(".",",")} kg mỗi tuần, tức khoảng ${Math.ceil(r.weeks)} tuần để giảm 10 kg.`;

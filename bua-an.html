@@ -27,6 +27,35 @@
 <p id="tMsg" class="hint"></p>
 </section>
 
+
+<section class="card" id="burnCard">
+<h2>Calo tiêu hao trong ngày</h2>
+<div class="grid2">
+<label>Calo vận động (Active Energy, kcal)<input id="bActive" type="number" min="0" max="5000" step="1" placeholder="Từ Apple Watch / Fitness+"></label>
+<label>Calo nghỉ (Resting Energy, kcal)<input id="bRest" type="number" min="0" max="5000" step="1" placeholder="Mặc định: BMR đã tính"></label>
+</div>
+<div class="stats">
+<div><span id="bIn">0</span><small>Nạp vào</small></div>
+<div><span id="bOut">0</span><small>Tiêu hao</small></div>
+<div><span id="bBal">0</span><small id="bBalL">Thâm hụt</small></div>
+<div><span id="bKg">0</span><small>kg/tuần nếu giữ mức này</small></div>
+</div>
+<p id="bMsg" class="hint"></p>
+<details class="custom"><summary>Tự động lấy từ Apple Watch và Fitness+ bằng Phím tắt (iPhone)</summary>
+<p class="hint">Buổi tập Fitness+ với Apple Watch được ghi vào Apple Health, và con số Active Energy trong ngày đã gồm cả buổi tập đó. Trang web không đọc trực tiếp được Apple Health, nên bạn tạo một Phím tắt gửi con số sang trang này:</p>
+<ol>
+<li>Mở app <strong>Phím tắt</strong> (Shortcuts), tạo phím tắt mới.</li>
+<li>Thêm hành động <strong>Tìm mẫu Sức khoẻ</strong> (Find Health Samples): Loại = Năng lượng hoạt động, Ngày bắt đầu = hôm nay.</li>
+<li>Thêm <strong>Tính toán thống kê</strong> (Calculate Statistics): chọn <strong>Tổng</strong>.</li>
+<li>Thêm <strong>Làm tròn số</strong> (Round Number).</li>
+<li>Thêm <strong>Văn bản</strong> (Text) với nội dung: <code>https://aoi93.github.io/giam-10kg-tung-buoc/bua-an.html?burn=</code> rồi chèn biến số vừa làm tròn ngay sau dấu bằng.</li>
+<li>Thêm <strong>Mở URL</strong> (Open URLs) và chọn Văn bản ở bước 5.</li>
+<li>Tuỳ chọn: tạo <strong>Tự động hoá cá nhân</strong> (Automation) chạy phím tắt lúc 22:00 mỗi ngày. iOS có thể hỏi xác nhận trước khi mở trang.</li>
+</ol>
+<p class="hint">Lần đầu chạy, iOS hỏi quyền cho phím tắt đọc Năng lượng hoạt động. Bạn cũng có thể thêm <code>&amp;rest=1500</code> (Năng lượng nghỉ) và <code>&amp;date=2026-01-31</code> vào đường dẫn. Dữ liệu chỉ lưu trên trình duyệt của bạn. Con số của Apple Watch là ước tính, sai số có thể vài chục phần trăm.</p>
+</details>
+</section>
+
 <section class="card">
 <h2>Thêm món</h2>
 <div class="grid2">

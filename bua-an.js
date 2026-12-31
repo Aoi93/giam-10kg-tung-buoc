@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  const KBURN = "giam10kg.burn.v1";
   const KLOG = "giam10kg.meals.v1", KCUS = "giam10kg.customFoods.v1", KTARGET = "giam10kg.target.v1";
   const MEALS = ["Bữa sáng", "Bữa trưa", "Bữa tối", "Bữa phụ"];
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -13,6 +14,26 @@
 
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   $("date").value = ymd(new Date());
+  let burns = read(KBURN, {});
+  const saveBurns = () => localStorage.setItem(KBURN, JSON.stringify(burns));
+  const okNum = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 && n <= 5000 ? Math.round(n) : null; };
+
+  // Nhận dữ liệu từ Phím tắt: ?burn=420&rest=1500&date=2026-01-31
+  let imported = "";
+  (function () {
+    const qs = new URLSearchParams(location.search);
+    if (!qs.has("burn") && !qs.has("rest")) return;
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(qs.get("date") || "") ? qs.get("date") : ymd(new Date());
+    const a = okNum(qs.get("burn")), r = okNum(qs.get("rest"));
+    if (a == null && r == null) return;
+    const e = burns[d] || (burns[d] = {});
+    if (a != null) e.active = a;
+    if (r != null) e.rest = r;
+    saveBurns();
+    $("date").value = d;
+    imported = `Đã nhận ${a != null ? a + " kcal vận động" : ""}${a != null && r != null ? " và " : ""}${r != null ? r + " kcal nghỉ" : ""} cho ngày ${d} từ Phím tắt.`;
+    history.replaceState(null, "", location.pathname);
+  })();
 
   // Mục tiêu calo: lấy từ trang Ăn uống nếu có, hoặc nhập tay
   const tg = read(KTARGET, null);
@@ -112,6 +133,38 @@
     DB.push(f); initCats(); search(); pick(f); $("cf").reset();
   });
 
+  function renderBurn(intake) {
+    const d = $("date").value, e = burns[d] || {};
+    $("bActive").value = e.active != null ? e.active : "";
+    $("bRest").value = e.rest != null ? e.rest : "";
+    const bmr = (read(KTARGET, {}) || {}).bmr || null;
+    $("bRest").placeholder = bmr ? "Mặc định: " + bmr + " (BMR đã tính)" : "Tính BMR ở trang Ăn uống";
+    const rest = e.rest != null ? e.rest : bmr;
+    const active = e.active != null ? e.active : null;
+    const out = (rest || 0) + (active || 0);
+    $("bIn").textContent = Math.round(intake);
+    $("bOut").textContent = Math.round(out);
+    const bal = out - intake;
+    $("bBal").textContent = Math.abs(Math.round(bal));
+    $("bBalL").textContent = bal >= 0 ? "Thâm hụt" : "Dư";
+    $("bKg").textContent = (Math.round(bal * 7 / 7700 * 100) / 100).toString().replace(".", ",");
+    let m = imported;
+    if (!rest) m += " Chưa có calo nghỉ. Hãy nhập hoặc tính BMR ở trang Ăn uống để có tổng tiêu hao đầy đủ.";
+    else if (active == null) m += " Chưa có calo vận động của ngày này.";
+    else if (intake <= 0) m += " Chưa nhập bữa ăn nào nên chưa tính được mức thâm hụt thật.";
+    else if (bal > 1000) m += " Thâm hụt trên 1.000 kcal mỗi ngày là mức quá nhanh, hãy ăn thêm hoặc hỏi chuyên gia.";
+    $("bMsg").textContent = m.trim();
+  }
+  const onBurn = key => () => {
+    const d = $("date").value, v = okNum($(key === "active" ? "bActive" : "bRest").value);
+    const e = burns[d] || (burns[d] = {});
+    if (v == null) delete e[key]; else e[key] = v;
+    if (!Object.keys(e).length) delete burns[d];
+    saveBurns(); imported = ""; renderLog();
+  };
+  $("bActive").addEventListener("change", onBurn("active"));
+  $("bRest").addEventListener("change", onBurn("rest"));
+
   function renderLog() {
     const d = $("date").value, items = logs[d] || [];
     let html = "", tot = { kcal: 0, p: 0, f: 0, c: 0 }, noMacro = false;
@@ -137,6 +190,7 @@
     if (goal > 0) msg = pct > 100 ? `Vượt mục tiêu ${Math.round(tot.kcal - goal)} kcal.` : `Còn ${Math.round(goal - tot.kcal)} kcal trong mục tiêu ${goal} kcal.`;
     if (noMacro) msg += " Đạm, béo, tinh bột chưa tính các món ước tính.";
     $("tMsg").textContent = msg;
+    renderBurn(tot.kcal);
   }
   $("log").addEventListener("click", e => {
     const b = e.target.closest(".del"); if (!b) return;
