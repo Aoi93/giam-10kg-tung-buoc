@@ -12,8 +12,16 @@ Chỉnh `need` và `days` trong `stages.js` để thay đổi nhịp độ.
 Lưu ý: đây là gợi ý chung, không thay thế tư vấn y tế.
 
 ## Dữ liệu thực phẩm
-`data/foods.json` được tạo bằng `python3 tools/build_foods.py` từ bộ dữ liệu công khai
-[USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, giấy phép CC0). Script tự tải tệp
-zip chính thức của USDA, ghép từng thực phẩm với tên tiếng Việt và khẩu phần quen thuộc.
-Các món Việt (phở, bún, cơm tấm...) là số ước tính tham khảo, ghi nhãn "ước tính" trong trang.
-Để thêm món, sửa danh sách `SPEC` hoặc `EST` trong script rồi chạy lại.
+Ba nguồn, tất cả tạo bằng script trong `tools/`:
+
+| Nguồn | Tệp | Script | Giấy phép |
+|---|---|---|---|
+| [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy): thực phẩm thô và đã nấu, tính trên 100 g | `data/foods.json` | `tools/build_foods.py` | CC0 |
+| Món Việt tính từ nguyên liệu USDA (công thức trong `tools/recipes.py`) | `data/foods.json` | `tools/build_foods.py` | CC0 (nguyên liệu), khối lượng là giả định |
+| [Open Food Facts](https://world.openfoodfacts.org/): sản phẩm đóng gói bán tại Việt Nam | `data/off-vn.json` | `tools/fetch_off.py` | ODbL 1.0 |
+
+Ghi chú:
+- Công thức món Việt cộng calo từ nguyên liệu theo khẩu phần giả định (xem danh sách nguyên liệu khi chọn món). Sai số khoảng ±20%.
+- `data/off-vn.json` là bản chụp một phần (khoảng 260 sản phẩm có đủ số liệu dinh dưỡng). Lần crawl bị Open Food Facts giới hạn truy cập nên dừng sớm. Chạy lại `python3 tools/fetch_off.py` sau một thời gian để lấy thêm, và đừng chạy dồn dập. Dữ liệu này do cộng đồng đóng góp, cần đối chiếu nhãn sản phẩm.
+- Bảng thành phần thực phẩm Việt Nam của Viện Dinh dưỡng Quốc gia có bản quyền, nên không sao chép vào repo. Bảng ASEAN FCD (ASEANFOODS, Mahidol) cũng có bản quyền riêng và không đặc trưng cho món Việt.
+- Script ưu tiên `urllib`, nếu Python thiếu chứng chỉ SSL thì dùng `curl` của hệ thống (vẫn kiểm tra chứng chỉ).

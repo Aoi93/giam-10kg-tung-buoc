@@ -20,8 +20,9 @@
   else $("goalHint").innerHTML = 'Chưa có mục tiêu. Hãy tính ở <a href="nutrition.html">trang Ăn uống</a> hoặc nhập tay ở trên.';
   $("goal").addEventListener("change", () => { localStorage.setItem(KTARGET, JSON.stringify({ kcal: +$("goal").value || 0 })); renderLog(); });
 
-  fetch("data/foods.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
-    DB = j.foods.concat(custom.map(c => c));
+  const getJ = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); });
+  Promise.all([getJ("data/foods.json"), getJ("data/off-vn.json").catch(() => ({ foods: [] }))]).then(([a, b]) => {
+    DB = a.foods.concat(b.foods, custom);
     initCats(); search();
   }).catch(() => { $("results").innerHTML = '<p class="hint">Không tải được dữ liệu thực phẩm. Hãy mở trang qua địa chỉ web (không mở trực tiếp từ tệp).</p>'; });
 
@@ -33,13 +34,15 @@
   function search() {
     const q = norm($("q").value.trim()), c = $("cat").value;
     let list = DB.filter(f => (!c || f.cat === c) && (!q || norm(f.vn).includes(q)));
-    if (q) list.sort((a, b) => norm(a.vn).indexOf(q) - norm(b.vn).indexOf(q));
+    const rank = { recipe: 0, custom: 0, usda: 1, est: 2, off: 3 };
+    if (q) list.sort((a, b) => (norm(a.vn).indexOf(q) - norm(b.vn).indexOf(q)) || ((rank[a.src] ?? 1) - (rank[b.src] ?? 1)));
+    else list.sort((a, b) => (rank[a.src] ?? 1) - (rank[b.src] ?? 1));
     const shown = list.slice(0, 40);
     $("results").innerHTML = shown.length ? shown.map(f => `<button type="button" class="res" data-id="${esc(f.id)}"><span>${esc(f.vn)}</span><small>${esc(summary(f))}</small></button>`).join("") +
       (list.length > 40 ? `<p class="hint">Còn ${list.length - 40} kết quả. Gõ thêm để lọc.</p>` : "") : '<p class="hint">Không tìm thấy món phù hợp. Bạn có thể thêm món của riêng mình bên dưới.</p>';
   }
   function summary(f) {
-    if (f.fixed) return f.fixed[0][0] + " ≈ " + f.fixed[0][1] + " kcal (ước tính)";
+    if (f.fixed) return f.fixed[0][0] + " ≈ " + f.fixed[0][1] + " kcal";
     const p = f.portions && f.portions[0];
     return p ? p[0] + " ≈ " + Math.round(f.kcal * p[1] / 100) + " kcal" : Math.round(f.kcal) + " kcal/100 g";
   }
@@ -51,7 +54,7 @@
   });
 
   function options(f) {
-    if (f.fixed) return f.fixed.map((x, i) => ({ label: x[0], kcal: x[1], key: i }));
+    if (f.fixed) return f.fixed.map((x, i) => ({ label: x[0], kcal: x[1], p: x[2], f: x[3], c: x[4], key: i }));
     const o = (f.portions || []).map((x, i) => ({ label: x[0], g: x[1], key: i }));
     o.push({ label: "gam (g)", g: 1, key: "g", gram: true });
     return o;
@@ -60,6 +63,14 @@
     current = f;
     $("picker").hidden = false;
     $("pName").textContent = f.vn + (f.src === "est" ? " (ước tính)" : "");
+    const notes = {
+      usda: "Nguồn: USDA FoodData Central, tính trên 100 g phần ăn được.",
+      recipe: "Tính từ nguyên liệu USDA theo khẩu phần giả định. Gồm: " + (f.ing || "") + ". Quán khác nhau có thể lệch ±20%.",
+      est: "Giá trị ước tính, sai số lớn.",
+      off: "Nguồn: Open Food Facts (cộng đồng đóng góp). Hãy đối chiếu với nhãn trên bao bì.",
+      custom: "Món do bạn tự thêm."
+    };
+    $("pNote").textContent = notes[f.src] || "";
     $("portion").innerHTML = options(f).map(o => `<option value="${o.key}">${esc(o.label)}</option>`).join("");
     $("qty").value = 1; syncQty(); preview();
     $("picker").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -69,7 +80,10 @@
   function calc() {
     const o = selOpt(), q = +$("qty").value;
     if (!current || !o || !(q > 0)) return null;
-    if (current.fixed) return { kcal: o.kcal * q, p: null, f: null, c: null, desc: q + " × " + o.label };
+    if (current.fixed) {
+      const has = o.p != null;
+      return { kcal: o.kcal * q, p: has ? o.p * q : null, f: has ? o.f * q : null, c: has ? o.c * q : null, desc: q + " × " + o.label };
+    }
     const g = o.g * q, k = g / 100;
     return { kcal: current.kcal * k, p: current.p * k, f: current.f * k, c: current.c * k, desc: o.gram ? Math.round(g) + " g" : q + " × " + o.label };
   }

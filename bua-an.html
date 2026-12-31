@@ -36,6 +36,7 @@
 <div id="results" class="results"></div>
 <div id="picker" class="picker" hidden>
 <h3 id="pName"></h3>
+<p id="pNote" class="hint"></p>
 <div class="grid2">
 <label>Bữa<select id="meal"><option>Bữa sáng</option><option>Bữa trưa</option><option>Bữa tối</option><option>Bữa phụ</option></select></label>
 <label>Khẩu phần<select id="portion"></select></label>
@@ -65,7 +66,12 @@
 
 <section class="card">
 <h2>Nguồn dữ liệu</h2>
-<p class="hint">Hơn 160 thực phẩm lấy từ <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> (bộ SR Legacy, giấy phép CC0), tính trên 100 g phần ăn được. Tên tiếng Việt và khẩu phần là phần ghép thủ công, nên món Việt có thể khác về giống và cách nấu. Các món có nhãn "ước tính" (phở, bún, cơm tấm...) là số trung bình tham khảo, sai số có thể ±25%. Kiểm tra lại bằng nhãn sản phẩm khi có.</p>
+<ul class="hint">
+<li><strong>USDA FoodData Central</strong> (SR Legacy, CC0): thực phẩm thô và đã nấu, tính trên 100 g. Tên tiếng Việt và khẩu phần do tôi ghép, nên giống cây trồng và cách nấu có thể khác ở Việt Nam. <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">fdc.nal.usda.gov</a></li>
+<li><strong>Món Việt tính từ nguyên liệu</strong>: mỗi món là tổng calo của các nguyên liệu USDA theo khẩu phần giả định (xem danh sách nguyên liệu khi chọn món). Đây là ước tính hợp lý, không phải số đo phòng thí nghiệm.</li>
+<li><strong>Open Food Facts</strong>: sản phẩm đóng gói bán tại Việt Nam, do cộng đồng đóng góp. Contains data from Open Food Facts, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">openfoodfacts.org</a></li>
+<li>Bảng thành phần thực phẩm chính thức của Việt Nam do Viện Dinh dưỡng Quốc gia (bản quyền thuộc viện) công bố tại <a href="https://viendinhduong.vn/vi/cong-cu-va-tien-ich/nutritional-value-of-food" target="_blank" rel="noopener">công cụ tra cứu của viện</a>. Tôi không sao chép dữ liệu đó, bạn có thể tra thêm ở đây rồi dùng mục "Thêm món của riêng bạn".</li>
+</ul>
 </section>
 </main>
 <script src="bua-an.js"></script>

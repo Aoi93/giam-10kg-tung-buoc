@@ -6,6 +6,8 @@ Script tự tải bộ dữ liệu công khai của USDA (khoảng 6 MB) nếu c
 Nguồn: https://fdc.nal.usda.gov/download-datasets
 """
 import csv, io, json, os, sys, urllib.request, zipfile, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from recipes import ING, DISHES
 
 URL = "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -175,6 +177,9 @@ SPEC = [
  ("Mật ong", "Dầu & gia vị", "Honey", [G("1 muỗng cà phê (7 g)",7), G("1 muỗng canh (21 g)",21)]),
  ("Nước tương (xì dầu)", "Dầu & gia vị", "Soy sauce made from soy and wheat (shoyu)", [G("1 muỗng canh (16 g)",16)]),
  ("Bơ đậu phộng", "Dầu & gia vị", "Peanut butter, smooth style, with salt", [G("1 muỗng canh (16 g)",16)]),
+ ("Nước mắm", "Dầu & gia vị", "Sauce, fish, ready-to-serve", [G("1 muỗng canh (18 g)",18)]),
+ ("Miến (khô)", "Tinh bột", "Noodles, chinese, cellophane or long rice (mung beans), dehydrated", [G("1 phần (40 g)",40)]),
+ ("Bột gạo", "Tinh bột", "Rice flour, white, unenriched", [G("1 muỗng canh (10 g)",10)]),
  ("Sốt mayonnaise", "Dầu & gia vị", "Salad dressing, mayonnaise, regular", [G("1 muỗng canh (14 g)",14)]),
  ("Tương cà", "Dầu & gia vị", "Catsup", [G("1 muỗng canh (17 g)",17)]),
  # ---- Bánh kẹo, ăn vặt ----
@@ -186,43 +191,9 @@ SPEC = [
  ("Khoai tây chiên", "Bánh kẹo & ăn vặt", "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated", [G("1 phần (100 g)",100)]),
 ]
 
-# Món Việt và đồ uống phổ biến: giá trị ƯỚC TÍNH (không có nguồn chuẩn), tính theo 1 khẩu phần.
-# Thay đổi nhiều theo quán và công thức, sai số có thể ±25%.
+# Mục ước tính duy nhất còn lại (USDA không có thanh long). Giá trị tham khảo, sai số lớn.
 EST = [
- ("Phở bò", "Món Việt (ước tính)", [("1 tô", 450)]),
- ("Phở gà", "Món Việt (ước tính)", [("1 tô", 400)]),
- ("Bún bò Huế", "Món Việt (ước tính)", [("1 tô", 500)]),
- ("Bún riêu", "Món Việt (ước tính)", [("1 tô", 450)]),
- ("Bún thịt nướng", "Món Việt (ước tính)", [("1 tô", 550)]),
- ("Bún chả", "Món Việt (ước tính)", [("1 phần", 600)]),
- ("Hủ tiếu", "Món Việt (ước tính)", [("1 tô", 450)]),
- ("Mì Quảng", "Món Việt (ước tính)", [("1 tô", 500)]),
- ("Cơm tấm sườn bì chả", "Món Việt (ước tính)", [("1 đĩa", 750)]),
- ("Cơm gà", "Món Việt (ước tính)", [("1 đĩa", 600)]),
- ("Bánh mì thịt", "Món Việt (ước tính)", [("1 ổ", 400)]),
- ("Bánh mì trứng ốp la", "Món Việt (ước tính)", [("1 ổ", 350)]),
- ("Bánh cuốn", "Món Việt (ước tính)", [("1 đĩa", 350)]),
- ("Xôi mặn", "Món Việt (ước tính)", [("1 gói", 450)]),
- ("Gỏi cuốn tôm thịt", "Món Việt (ước tính)", [("1 cuốn", 70)]),
- ("Chả giò chiên", "Món Việt (ước tính)", [("1 cái", 100)]),
- ("Bánh xèo", "Món Việt (ước tính)", [("1 cái", 400)]),
- ("Canh chua cá", "Món Việt (ước tính)", [("1 chén", 80)]),
- ("Cháo gà", "Món Việt (ước tính)", [("1 tô", 300)]),
- ("Bò kho (kèm bánh mì)", "Món Việt (ước tính)", [("1 phần", 600)]),
- ("Cá kho tộ", "Món Việt (ước tính)", [("1 phần", 200)]),
- ("Thịt kho trứng", "Món Việt (ước tính)", [("1 phần", 350)]),
- ("Rau muống xào tỏi", "Món Việt (ước tính)", [("1 đĩa", 120)]),
- ("Rau muống luộc", "Món Việt (ước tính)", [("1 đĩa", 40)]),
- ("Mì gói (cả gói, nấu nước)", "Món Việt (ước tính)", [("1 gói", 380)]),
- ("Bánh bao nhân thịt", "Món Việt (ước tính)", [("1 cái", 250)]),
  ("Thanh long", "Trái cây", [("1 trái nhỏ (200 g)", 110)]),
- ("Nước mắm", "Dầu & gia vị", [("1 muỗng canh", 10)]),
- ("Trà sữa trân châu (đường thường)", "Đồ uống", [("1 ly 500 ml", 500)]),
- ("Cà phê sữa đá", "Đồ uống", [("1 ly", 150)]),
- ("Cà phê đen đá (không đường)", "Đồ uống", [("1 ly", 5)]),
- ("Nước mía", "Đồ uống", [("1 ly 300 ml", 200)]),
- ("Sinh tố bơ", "Đồ uống", [("1 ly 350 ml", 300)]),
- ("Chè (các loại)", "Đồ uống", [("1 ly", 300)]),
 ]
 
 NUT = {"1008": "kcal", "2047": "kcal2", "1003": "p", "1004": "f", "1005": "c"}
@@ -231,7 +202,11 @@ NUT = {"1008": "kcal", "2047": "kcal2", "1003": "p", "1004": "f", "1005": "c"}
 def load():
     if not CACHE.exists():
         print("Đang tải", URL, file=sys.stderr)
-        urllib.request.urlretrieve(URL, CACHE)
+        try:
+            urllib.request.urlretrieve(URL, CACHE)
+        except Exception:  # thiếu chứng chỉ gốc trong Python: dùng curl của hệ thống
+            import subprocess
+            subprocess.run(["curl", "-sSfL", "-o", str(CACHE), URL], check=True)
     z = zipfile.ZipFile(CACHE)
     base = [n for n in z.namelist() if n.endswith("/food.csv")][0].rsplit("/", 1)[0]
     rd = lambda n: csv.DictReader(io.TextIOWrapper(z.open(f"{base}/{n}"), encoding="utf-8"))
@@ -263,18 +238,42 @@ def main():
         out.append({"id": "u" + fid, "vn": vn, "cat": cat, "kcal": round(kcal, 1),
                     "p": round(n.get("p", 0), 1), "f": round(n.get("f", 0), 1), "c": round(n.get("c", 0), 1),
                     "portions": [[l, g] for l, g in portions], "src": "usda", "fdc": int(fid), "en": desc})
+    lookup = {}
+
+    def find(prefix):
+        if prefix not in lookup:
+            h = [(i, d) for i, d in foods if d == prefix] or [(i, d) for i, d in foods if d.startswith(prefix)]
+            if not h:
+                raise SystemExit("Công thức: không tìm thấy nguyên liệu " + prefix)
+            lookup[prefix] = h[0][0]
+        return lookup[prefix]
+
+    for i, (vn, label, ings) in enumerate(DISHES, 1):
+        t = {"kcal": 0.0, "p": 0.0, "f": 0.0, "c": 0.0}
+        for alias, g in ings:
+            n = nut[find(ING[alias][0])]
+            k = n.get("kcal", n.get("kcal2", 0))
+            t["kcal"] += k * g / 100
+            t["p"] += n.get("p", 0) * g / 100
+            t["f"] += n.get("f", 0) * g / 100
+            t["c"] += n.get("c", 0) * g / 100
+        out.append({"id": f"r{i}", "vn": vn, "cat": "Món Việt (tính từ nguyên liệu)",
+                    "fixed": [[label, round(t["kcal"]), round(t["p"], 1), round(t["f"], 1), round(t["c"], 1)]],
+                    "ing": ", ".join(f"{ING[a][1]} {g} g" for a, g in ings), "src": "recipe"})
+        if "-v" in sys.argv:
+            print(f"{vn:<56} {t['kcal']:>5.0f} kcal  P{t['p']:>5.1f} F{t['f']:>5.1f} C{t['c']:>5.1f}")
     for i, (vn, cat, fixed) in enumerate(EST, 1):
         out.append({"id": f"e{i}", "vn": vn, "cat": cat, "fixed": [[l, k] for l, k in fixed], "src": "est"})
     meta = {"source": "USDA FoodData Central, SR Legacy (April 2018), CC0 1.0",
             "url": "https://fdc.nal.usda.gov/",
-            "note": "Giá trị USDA tính trên 100 g phần ăn được. Mục src=est là ước tính."}
+            "note": "usda: trên 100 g phần ăn được. recipe: cộng từ nguyên liệu USDA theo khẩu phần giả định. est: ước tính."}
     path = ROOT / "data" / "foods.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps({"meta": meta, "foods": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Đã ghi {len(out)} mục ({sum(1 for x in out if x['src'] == 'usda')} từ USDA) -> {path}. Lỗi: {bad}")
     if "-v" in sys.argv:
         for x in out:
-            if x["src"] == "usda":
+            if x["src"] == "usda" and "-vv" in sys.argv:
                 print(f"{x['vn']:<36} {x['kcal']:>6} P{x['p']:>5} F{x['f']:>5} C{x['c']:>5}  {x['en'][:60]}")
     sys.exit(1 if bad else 0)
 
